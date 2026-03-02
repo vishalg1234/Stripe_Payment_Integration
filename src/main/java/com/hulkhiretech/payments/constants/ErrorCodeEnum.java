@@ -5,8 +5,10 @@ import lombok.Getter;
 @Getter
 public enum ErrorCodeEnum {
 	
-	GENERIC_ERROR("30000","Unable to process your request, please try again later"),
-	UNABLE_To_Connect_TO_STRIPE_PSP("30002","Unable to connect  Stripe PSP");
+	GENERIC_ERROR("30000", "Unable to process the request, please try again later"),
+	STRIPE_PSP_ERROR("30001", "<StripePSP error occurred>"),
+	UNABLE_TO_CONNECT_TO_STRIPE_PSP("30002", "Unable to connect to StripePSP");
+	
 	private String errorCode;
 	private String errorMessage;
 	ErrorCodeEnum(String errorCode, String errorMessage) {
