@@ -4,6 +4,7 @@ package com.hulkhiretech.payments.service.impl;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -12,8 +13,11 @@ import org.springframework.util.MultiValueMap;
 
 import com.google.gson.Gson;
 import com.hulkhiretech.payments.constants.Constant;
+import com.hulkhiretech.payments.constants.ErrorCodeEnum;
 import com.hulkhiretech.payments.dto.CreatePaymentDTO;
 import com.hulkhiretech.payments.dto.PaymentDTO;
+import com.hulkhiretech.payments.dto.stripe.StripeError;
+import com.hulkhiretech.payments.dto.stripe.StripeErrorWrapper;
 import com.hulkhiretech.payments.exception.StripeProviderException;
 import com.hulkhiretech.payments.http.HttpRequest;
 import com.hulkhiretech.payments.http.HttpServiceEngine;
@@ -143,10 +147,42 @@ public class PaymentServiceImpl implements PaymentService {
 		
 		
 		// handle failure.
-		log.error("Failure response received. response:");
 		
-		return null;
+		StripeErrorWrapper errorObj = gson.fromJson(response.getBody(), StripeErrorWrapper.class);
 		
+		log.error("Error response received. errorObj:" + errorObj);
+		
+		if(errorObj != null && errorObj.getError() != null) {
+			log.error("Error response received. errorObj:" + errorObj);
+			
+			/* 
+			 * For every error from Stripe we will return STRIPE_PSP_ERROR code,
+			 * however message will by dynamic based on what stripe is returning.
+			 * Pass the HttpStatus which we are receiving from Stripe.
+			 */
+			
+			throw new StripeProviderException(
+					ErrorCodeEnum.STRIPE_PSP_ERROR.getErrorCode(), 
+					prepareErrorMessage(errorObj.getError()),
+					HttpStatus.valueOf(response.getStatusCode().value()));		
+		}
+		
+		log.error("Raising Generic error, Unable to get valid error object structure");
+		
+		throw new StripeProviderException(
+				ErrorCodeEnum.GENERIC_ERROR.getErrorCode(), 
+				ErrorCodeEnum.GENERIC_ERROR.getErrorMessage(),
+				HttpStatus.INTERNAL_SERVER_ERROR);
+		
+	
+		
+	}
+	
+	private String prepareErrorMessage(StripeError stripeError) {
+		return stripeError.getType()
+				+ ":" + stripeError.getCode()
+				+ ":" + stripeError.getParam()
+		        + ":" + stripeError.getMessage();
 	}
 		
 		
